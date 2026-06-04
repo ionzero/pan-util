@@ -6,8 +6,8 @@
 //
 // Usage:
 // - First call the appropriate validateIncomingXMessage(msg)
-//   - validateIncomingAgentMessage(msg)
-//   - validateIncomingAgentMessage(msg, localNodeId)
+//   - validateIncomingActorMessage(msg)
+//   - validateIncomingActorMessage(msg, localNodeId)
 //   - validateIncomingPeerMessage(msg)
 // - These return `true` (valid) or `false` (invalid)
 // - If invalid, immediately close the connection.
@@ -35,7 +35,7 @@ export function isFastUuid(str) {
 // --- Universal basic field validation ---
 // This is meant to do a basic validation on a packet and fail
 // as quickly as possible with as little overhead as possible.
-export function isValidBaseFields(msg, { fromAgent = false } = {}) {
+export function isValidBaseFields(msg, { fromActor = false } = {}) {
     FORCE_DEBUGGING && console.log('msg check');
     if (typeof msg !== 'object' || msg === null) return false;
     FORCE_DEBUGGING && console.log('msg_id check');
@@ -50,22 +50,22 @@ export function isValidBaseFields(msg, { fromAgent = false } = {}) {
     FORCE_DEBUGGING && console.log('msg ttl check');
     const ttl = Number(msg.ttl);
     if (!Number.isInteger(ttl) || ttl < MIN_TTL || ttl > MAX_TTL) return false;
-    // control messages from agents should never have a ttl greater than 1.
-    if (fromAgent && msg.type == 'control' && ttl > 1) return false;
+    // control messages from actors should never have a ttl greater than 1.
+    if (fromActor && msg.type == 'control' && ttl > 1) return false;
 
     FORCE_DEBUGGING && console.log('ran the gauntlet');
     return true;
 }
 
-export function validateRequiredFieldsByType(msg, payload, fromAgent) {
-    const baseValid = isValidBaseFields(msg, { fromAgent: fromAgent })
+export function validateRequiredFieldsByType(msg, payload, fromActor) {
+    const baseValid = isValidBaseFields(msg, { fromActor: fromActor })
 
     if (!baseValid) {
         return false;
     }
 
     FORCE_DEBUGGING && console.log("type check", msg.type);
-    if (!constants.VALID_AGENT_MESSAGE_TYPES.includes(msg.type)) return false;
+    if (!constants.VALID_ACTOR_MESSAGE_TYPES.includes(msg.type)) return false;
 
     switch (msg.type) {
         case 'direct':
@@ -89,9 +89,9 @@ export function validateRequiredFieldsByType(msg, payload, fromAgent) {
     }
 }
 
-// --- Agent-specific validation ---
-export function validateAgentMessage(msg) {
-    if (!constants.VALID_AGENT_MESSAGE_TYPES.includes(msg.type)) return false;
+// --- Actor-specific validation ---
+export function validateActorMessage(msg) {
+    if (!constants.VALID_ACTOR_MESSAGE_TYPES.includes(msg.type)) return false;
 
     switch (msg.type) {
         case 'direct':
@@ -113,9 +113,9 @@ export function validateAgentMessage(msg) {
     }
 }
 
-// --- Special agent-specific validation ---
-export function validateSpecialAgentMessage(msg, localNodeId) {
-    if (!constants.VALID_AGENT_MESSAGE_TYPES.includes(msg.type)) return false;
+// --- Special actor-specific validation ---
+export function validateSpecialActorMessage(msg, localNodeId) {
+    if (!constants.VALID_ACTOR_MESSAGE_TYPES.includes(msg.type)) return false;
 
     switch (msg.type) {
         case 'direct':
@@ -128,7 +128,7 @@ export function validateSpecialAgentMessage(msg, localNodeId) {
             if (!msg.to || typeof msg.to.group_id !== 'string' || !isFastUuid(msg.to.group_id)) return false;
             return true;
 
-        case 'agent_control':
+        case 'actor_control':
             return true; // No extra fields required
 
         default:
@@ -146,40 +146,40 @@ export function validateNodeMessage(msg) {
 
 // --- Public functions for fast validation of incoming messages ---
 
-export function validateMessageFromAgent(msg) {
-    return isValidBaseFields(msg, { fromAgent: true }) &&
-           validateAgentMessage(msg);
+export function validateMessageFromActor(msg) {
+    return isValidBaseFields(msg, { fromActor: true }) &&
+           validateActorMessage(msg);
 }
 
-export function validateMessageToAgent(msg) {
-    return isValidBaseFields(msg, { fromAgent: false }) &&
-           validateAgentMessage(msg);
+export function validateMessageToActor(msg) {
+    return isValidBaseFields(msg, { fromActor: false }) &&
+           validateActorMessage(msg);
 }
 
-export function validateMessageFromSpecialAgent(msg, localNodeId) {
-    return isValidBaseFields(msg, { fromAgent: true }) &&
-           validateSpecialAgentMessage(msg, localNodeId);
+export function validateMessageFromSpecialActor(msg, localNodeId) {
+    return isValidBaseFields(msg, { fromActor: true }) &&
+           validateSpecialActorMessage(msg, localNodeId);
 }
 
-export function validateMessageToSpecialAgent(msg, localNodeId) {
-    return isValidBaseFields(msg, { fromAgent: false }) &&
-           validateSpecialAgentMessage(msg, localNodeId);
+export function validateMessageToSpecialActor(msg, localNodeId) {
+    return isValidBaseFields(msg, { fromActor: false }) &&
+           validateSpecialActorMessage(msg, localNodeId);
 }
 
 export function validateIncomingNodeMessage(msg) {
-    return isValidBaseFields(msg, { fromAgent: false }) &&
+    return isValidBaseFields(msg, { fromActor: false }) &&
            validateNodeMessage(msg);
 }
 
 export default {
     isFastUuid,
     isValidBaseFields,
-    validateAgentMessage,
+    validateActorMessage,
     validateNodeMessage,
-    validateMessageFromAgent,
-    validateMessageToAgent,
-    validateMessageFromSpecialAgent,
-    validateMessageToSpecialAgent,
+    validateMessageFromActor,
+    validateMessageToActor,
+    validateMessageFromSpecialActor,
+    validateMessageToSpecialActor,
     validateIncomingNodeMessage,
     validateRequiredFieldsByType,
     enableValidationDebugging

@@ -1,6 +1,6 @@
 // constants.js
 
-export const VALID_AGENT_MESSAGE_TYPES = [
+export const VALID_ACTOR_MESSAGE_TYPES = [
     'direct',
     'broadcast',
     'control'
@@ -10,10 +10,10 @@ export const VALID_NODE_MESSAGE_TYPES = [
     'peer_control'
 ];
 
-export const VALID_SPECIAL_AGENT_MESSAGE_TYPES = [
+export const VALID_SPECIAL_ACTOR_MESSAGE_TYPES = [
     'direct',
     'broadcast',
-    'agent_control'
+    'actor_control'
 ];
 
 export const ROUTING_ENVELOPE_SIZE = 88;
@@ -33,9 +33,9 @@ export function isNullFromField(from) {
 }
 
 export default {
-    VALID_AGENT_MESSAGE_TYPES,
+    VALID_ACTOR_MESSAGE_TYPES,
     VALID_NODE_MESSAGE_TYPES,
-    VALID_SPECIAL_AGENT_MESSAGE_TYPES,
+    VALID_SPECIAL_ACTOR_MESSAGE_TYPES,
     NULL_ID,
     MAX_PAYLOAD_SIZE,
     MAX_JSON_ENVELOPE_SIZE,

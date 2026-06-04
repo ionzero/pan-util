@@ -1,15 +1,15 @@
 # @ionzero/pan-util
 
-`pan-util` is a small collection of low-level utilities shared by PAN core components. It exists primarily to support `pan-agent` and `pan-node`, but is published as a standalone package to enable protocol-level integration and advanced use cases.
+`pan-util` is a small collection of low-level utilities shared by PAN core components. It exists primarily to support `pan-actor` and `pan-node`, but is published as a standalone package to enable protocol-level integration and advanced use cases.
 
 This package is intentionally minimal, dependency-light, and usable in both Node.js and browser environments.
 
 ## Important note for PAN app developers
 
-If you are building a PAN application, you almost certainly want **`@ionzero/pan-agent`**, not this package.
+If you are building a PAN application, you almost certainly want **`@ionzero/pan-actor`**, not this package.
 
-`pan-util` does **not** manage connections, groups, identity, authentication, or agent lifecycle.
-Those higher-level concerns are handled by `pan-agent`.
+`pan-util` does **not** manage connections, groups, identity, authentication, or actor lifecycle.
+Those higher-level concerns are handled by `pan-actor`.
 
 `pan-util` is meant for shared infrastructure and low-level protocol work.
 
@@ -26,14 +26,14 @@ Those higher-level concerns are handled by `pan-agent`.
 
 * An application-facing PAN API
 * A WebSocket or networking library
-* An agent or node implementation
-* A replacement for `pan-agent`
+* An actor or node implementation
+* A replacement for `pan-actor`
 
 ## Why pan-util exists
 
 This package exists to:
 
-* Avoid duplication between PAN agents and PAN nodes
+* Avoid duplication between PAN actors and PAN nodes
 * Keep protocol logic centralized and consistent
 * Provide a clean boundary between protocol mechanics and higher-level behavior
 * Allow advanced users to integrate with PAN at the wire/protocol layer
@@ -44,12 +44,12 @@ Most PAN users will never need to install this directly. That is by design.
 
 You may want to use `pan-util` if:
 
-* You are implementing a custom or experimental PAN agent
+* You are implementing a custom or experimental PAN actor
 * You want to speak PAN protocol directly over WebSockets
 * You are building tooling that inspects, relays, or proxies PAN traffic
-* You want to decode PAN messages without pulling in `pan-agent`
+* You want to decode PAN messages without pulling in `pan-actor`
 
-If none of the above apply, you should likely be using `@ionzero/pan-agent`.
+If none of the above apply, you should likely be using `@ionzero/pan-actor`.
 
 ## Modules
 
@@ -75,11 +75,11 @@ Protocol-level constants shared across PAN components.
 
 ## Relationship to other PAN packages
 
-* `@ionzero/pan-agent` — High-level API for building PAN applications
+* `@ionzero/pan-actor` — High-level API for building PAN applications
 * `@ionzero/pan-node` — PAN network node implementation
 * `@ionzero/pan-util` — Shared low-level utilities used by both
 
-These packages are designed as layers. Most developers should interact only with `pan-agent`.
+These packages are designed as layers. Most developers should interact only with `pan-actor`.
 
 ## Stability and versioning
 

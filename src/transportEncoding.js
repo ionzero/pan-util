@@ -4,12 +4,12 @@
  *
  * Supports:
  *  - v0x01.0x00 binary routing envelope
- *  - v0x7B JSON agent encoding
+ *  - v0x7B JSON actor encoding
  *
  * This module is environment-neutral (Node + browser).
  */
 import { NULL_ID, MAX_JSON_ENVELOPE_SIZE, MAX_PAYLOAD_SIZE } from './constants.js';
-import { validateRequiredFieldsByType, validateMessageFromAgent, validateMessageToAgent } from './validators.js';
+import { validateRequiredFieldsByType, validateMessageFromActor, validateMessageToActor } from './validators.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const FRAME_PREFIX_LENGTH = 4;
@@ -258,7 +258,7 @@ function encodeV7BPacket(pkt) {
     }
 
     if (!validateRequiredFieldsByType(pkt_header, pkt.payload, false)) {
-        throw new Error('Invalid message to agent (v0x7B)');
+        throw new Error('Invalid message to actor (v0x7B)');
     }
 
     // now we JSON encode our packet header.
@@ -391,7 +391,7 @@ function decodeV7BPacket(buffer) {
 
     // Validate header semantics now that we have it
     if (!validateRequiredFieldsByType(header, payload, true)) {
-        throw new Error('Invalid message from agent (v0x7B)');
+        throw new Error('Invalid message from actor (v0x7B)');
     }
 
     return {
