@@ -51,27 +51,63 @@ You may want to use `pan-util` if:
 
 If none of the above apply, you should likely be using `@ionzero/pan-actor`.
 
-## Modules
+## Usage
 
-### transportEncoding
+```js
+import { encodePacket, decodePacket, PAN_ENCODING_BINARY } from '@ionzero/pan-util';
 
-Utilities for encoding and decoding PAN wire-format packets. This is the primary entry point for protocol-level integration.
+const bytes = encodePacket({
+    version: PAN_ENCODING_BINARY,
+    type: 'broadcast',
+    ttl: 8,
+    from: { node_id, conn_id },
+    to: { group_id, message_type },
+    payload: new Uint8Array([1, 2, 3])
+});
 
-Public API:
+const packet = decodePacket(bytes);
+```
 
-* `encodePacket(pkt)`
-* `decodePacket(buffer)`
-* `decodeJsonPayload(packet)`
+### Packets
 
-Other helpers in this module are internal implementation details and are **not** part of the public API.
+* `encodePacket(packet)` returns a `Uint8Array`.
+* `decodePacket(data)` takes a `Uint8Array`, a `Buffer` or an `ArrayBuffer`.
+* `isValidActorPacket(packet)` returns true or false.
 
-### validators
+There are two formats, chosen with `version`: `PAN_ENCODING_BINARY` and `PAN_ENCODING_JSON`. A decoded packet has the same fields in both. Nodes use only binary with each other. Actors may use either.
 
-Shared helpers for validating PAN message structure and protocol invariants. These are used internally by PAN components and may also be useful when implementing custom protocol handlers.
+**A received payload is always bytes.** PAN does not know what they mean. When sending, a payload that is not bytes is sent as JSON text, as a convenience. If you know that a packet contains JSON, `decodeJsonPayload(packet)` decodes it.
 
-### constants
+### Errors
 
-Protocol-level constants shared across PAN components.
+An invalid packet throws a `PacketError`. Its `code` is `invalid_packet`, `too_large`, `unknown_type` or `unsupported_version`.
+
+### Handshake
+
+These create and check the tokens described in `Handshake.md`. Actors and nodes both use them.
+
+* `createHeloToken` and `verifyHeloToken`: a node proves who it is.
+* `isLinkVerified`: whether the connection really leads to that node.
+* `createLoginToken` and `verifyLoginToken`: an actor or a node logs in.
+* `nodeIdForUrn(urn)`: the ID that belongs to a node's URN.
+
+A token that is not valid gives a `HandshakeError`.
+
+### Dead connections
+
+`KeepAlive` tells you when to ping, and when the other side has been silent for too long.
+
+### Packet types, flags and IDs
+
+* `PACKET_TYPES`, `packetTypeName(type)`, `isNodeOnlyType(type)`
+* `destinationFields(typeName)`: which two IDs a packet type has in `to`
+* `FLAGS`, `FAILURE_REASONS`
+* `NULL_ID`, `isNullId(id)`, `isValidId(value)`, `uuidToBytes(uuid)`, `bytesToUuid(bytes)`
+* Size limits: `MAX_PACKET_SIZE` is 24 KiB for a whole packet, and `MAX_PAYLOAD_SIZE` is 16 KiB for an app's data
+
+## Implementing PAN in another language
+
+`test/vectors.json` has example packets with their exact bytes, and invalid ones with the expected error. The packet format is described in `packet_structure.md` and `WireFormats.md` in the `docs` folder of `pan-node`.
 
 ## Relationship to other PAN packages
 
@@ -89,4 +125,4 @@ Only the explicitly exported APIs should be considered supported.
 
 ## License
 
-BSD 3-Clause License
+LGPL-2.1. You can use this library in any application. If you distribute a changed version of the library itself, you must share those changes.

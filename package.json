@@ -1,35 +1,42 @@
 {
-  "name": "pan-util",
-  "version": "3.0.0",
-  "description": "PAN p2p app system utility routines",
+  "name": "@ionzero/pan-util",
+  "version": "1.0.0",
+  "description": "Packet encoding, decoding and shared constants for PAN, the Peer Application Network",
   "type": "module",
   "exports": {
     ".": "./index.js"
   },
+  "scripts": {
+    "test": "mocha \"test/**/*.test.js\""
+  },
   "keywords": [
     "PAN",
     "peer-to-peer",
-    "agent",
     "actor",
     "network",
     "decentralized"
   ],
   "author": "Jay Kuri",
-  "license": "BSD-3-Clause",
-  "engines": {
-    "node": ">=16"
+  "license": "LGPL-2.1-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ionzero/pan-util.git"
   },
-  "optionalDependencies": {
-    "ws": "^8.0.0"
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "files": [
     "index.js",
-    "src/validators.js",
-    "src/transportEncoding.js",
-    "src/constants.js",
-    "README.md"
+    "src"
   ],
   "dependencies": {
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "vouchsafe": "^2.1.1"
+  },
+  "devDependencies": {
+    "mocha": "^11.7.6"
   }
 }
