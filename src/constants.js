@@ -67,5 +67,6 @@ export const FAILURE_REASONS = {
     no_route: 1,
     ttl_expired: 2,
     no_actor: 3,
-    no_key: 4
+    no_key: 4,
+    queue_full: 5
 };

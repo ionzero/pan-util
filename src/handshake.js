@@ -13,7 +13,6 @@
 //
 // An `identity` is a Vouchsafe identity: anything with a `urn` and a `keypair`.
 
-import { v5 as uuidv5 } from 'uuid';
 import { createAttestation, validateVouchToken } from 'vouchsafe';
 import { isValidId } from './ids.js';
 
@@ -38,11 +37,6 @@ export class HandshakeError extends Error {
     }
 }
 
-/** Returns the ID of the node that has this URN. */
-export function nodeIdForUrn(urn) {
-    return uuidv5(urn, PAN_ROOT_ID);
-}
-
 // Vouchsafe sets `nbf`, "not valid before", to the current time unless told
 // not to. A node or actor may have a wrong clock, or none, and would then
 // refuse good tokens. The nonces already show that a token is new.
@@ -51,8 +45,10 @@ const NO_CLOCK = { nbf: null };
 /**
  * Creates the token with which a node identifies itself.
  *
- * @param {object} identity - The node's identity.
+ * @param {object} identity - The identity that the node uses on this side. It can
+ *   have one for actors and another one for nodes.
  * @param {object} details
+ * @param {string} details.nodeId - The node's ID, from its configuration.
  * @param {string} details.nonce - The nonce that the caller sent.
  * @param {string} details.nodeNonce - A new nonce, for the login token.
  * @param {string[]} [details.certificateFingerprints] - See Handshake.md.
@@ -67,7 +63,7 @@ export function createHeloToken(identity, details) {
         purpose: PURPOSES.HELO,
         nonce: details.nonce,
         node_nonce: details.nodeNonce,
-        node_id: nodeIdForUrn(identity.urn),
+        node_id: details.nodeId,
         cert_sha256: details.certificateFingerprints,
         hostnames: details.hostnames,
         server_name: details.serverName,
@@ -81,6 +77,10 @@ export function createHeloToken(identity, details) {
  *
  * This shows who signed the token. It does not show that the node is to be
  * trusted, nor that nobody is in between. For that, see isLinkVerified().
+ *
+ * It does not show either that the node ID really belongs to this URN. Nodes know
+ * the URNs of their peers, and check that themselves. Actors get their address
+ * from their node, so they have to take its word anyway.
  */
 export async function verifyHeloToken(token, nonce) {
     const claims = await verifyAttestation(token, PURPOSES.HELO);
@@ -89,8 +89,8 @@ export async function verifyHeloToken(token, nonce) {
     if (claims.nonce !== nonce) {
         throw new HandshakeError('The helo token answers a different request');
     }
-    if (claims.node_id !== nodeIdForUrn(claims.iss)) {
-        throw new HandshakeError('The node ID does not belong to the identity that signed the helo token');
+    if (!isValidId(claims.node_id)) {
+        throw new HandshakeError('The helo token has no valid node ID');
     }
     if (!isValidId(claims.node_nonce)) {
         throw new HandshakeError('The helo token has no valid node nonce');
@@ -98,7 +98,7 @@ export async function verifyHeloToken(token, nonce) {
 
     return {
         urn: claims.iss,
-        nodeId: claims.node_id,
+        nodeId: claims.node_id.toLowerCase(),
         nodeNonce: claims.node_nonce,
         // The node's clock when it answered, in seconds. It may be wrong.
         time: claims.iat,

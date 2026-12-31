@@ -4,7 +4,6 @@ import { Identity, createVouchToken } from 'vouchsafe';
 import {
     PURPOSES,
     HandshakeError,
-    nodeIdForUrn,
     createHeloToken,
     verifyHeloToken,
     isLinkVerified,
@@ -18,6 +17,7 @@ describe('Handshake tokens', () => {
 
     let nodeIdentity;
     let actorIdentity;
+    const nodeId = randomUUID();
     let nonce;
     let nodeNonce;
 
@@ -39,17 +39,10 @@ describe('Handshake tokens', () => {
         });
     }
 
-    describe('nodeIdForUrn', () => {
-        it('always gives the same ID for the same URN', () => {
-            // A fixed value, so that other implementations can compare.
-            assert.equal(nodeIdForUrn('urn:vouchsafe:example.abc'), '3dc0ddcb-ba02-57ae-8f71-68347d1f12f6');
-        });
-    });
-
     describe('helo token', () => {
         it('tells the caller about the node', async () => {
             const token = await createHeloToken(nodeIdentity, {
-                nonce,
+                nodeId, nonce,
                 nodeNonce,
                 certificateFingerprints: [FINGERPRINT],
                 hostnames: ['node.example.org'],
@@ -61,7 +54,7 @@ describe('Handshake tokens', () => {
             assert.ok(Math.abs(time - Date.now() / 1000) < 3);
             assert.deepEqual(node, {
                 urn: nodeIdentity.urn,
-                nodeId: nodeIdForUrn(nodeIdentity.urn),
+                nodeId,
                 nodeNonce,
                 certificateFingerprints: [FINGERPRINT],
                 hostnames: ['node.example.org'],
@@ -71,42 +64,44 @@ describe('Handshake tokens', () => {
         });
 
         it('can leave out everything that is optional', async () => {
-            const token = await createHeloToken(nodeIdentity, { nonce, nodeNonce });
+            const token = await createHeloToken(nodeIdentity, { nodeId, nonce, nodeNonce });
             const node = await verifyHeloToken(token, nonce);
             assert.deepEqual(node.certificateFingerprints, []);
             assert.deepEqual(node.hostnames, []);
         });
 
         it('does not depend on the clock', async () => {
-            const token = await createHeloToken(nodeIdentity, { nonce, nodeNonce });
+            const token = await createHeloToken(nodeIdentity, { nodeId, nonce, nodeNonce });
             const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url'));
             assert.equal('exp' in claims, false);
             assert.equal(typeof claims.nbf === 'number', false);
         });
 
         it('refuses a recorded token', async () => {
-            const token = await createHeloToken(nodeIdentity, { nonce: randomUUID(), nodeNonce });
+            const token = await createHeloToken(nodeIdentity, { nodeId, nonce: randomUUID(), nodeNonce });
             await assertRefused(verifyHeloToken(token, nonce), /answers a different request/);
         });
 
-        it('refuses the node ID of another node', async () => {
-            const token = await nodeIdentity.attest({
-                purpose: PURPOSES.HELO,
-                nonce,
-                node_nonce: nodeNonce,
-                node_id: nodeIdForUrn(actorIdentity.urn)
-            });
-            await assertRefused(verifyHeloToken(token, nonce), /does not belong/);
+        it('refuses a token without a valid node ID', async () => {
+            for (const wrongId of [undefined, 'node-1', 7]) {
+                const token = await createHeloToken(nodeIdentity, { nodeId: wrongId, nonce, nodeNonce });
+                await assertRefused(verifyHeloToken(token, nonce), /no valid node ID/);
+            }
+        });
+
+        it('gives the node ID in lower case, as in packets', async () => {
+            const token = await createHeloToken(nodeIdentity, { nodeId: nodeId.toUpperCase(), nonce, nodeNonce });
+            assert.equal((await verifyHeloToken(token, nonce)).nodeId, nodeId);
         });
 
         it('refuses a token without a node nonce', async () => {
-            const token = await createHeloToken(nodeIdentity, { nonce });
+            const token = await createHeloToken(nodeIdentity, { nodeId, nonce });
             await assertRefused(verifyHeloToken(token, nonce), /no valid node nonce/);
         });
 
         it('ignores fingerprints and hostnames of the wrong type', async () => {
             const token = await createHeloToken(nodeIdentity, {
-                nonce, nodeNonce, certificateFingerprints: 'x', hostnames: [1, null, 'a.example']
+                nodeId, nonce, nodeNonce, certificateFingerprints: 'x', hostnames: [1, null, 'a.example']
             });
             const node = await verifyHeloToken(token, nonce);
             assert.deepEqual(node.certificateFingerprints, []);
@@ -166,7 +161,7 @@ describe('Handshake tokens', () => {
         });
 
         it("refuses the node's own helo token", async () => {
-            const token = await createHeloToken(nodeIdentity, { nonce, nodeNonce });
+            const token = await createHeloToken(nodeIdentity, { nodeId, nonce, nodeNonce });
             await assertRefused(verifyLoginToken(token, expected), /is not for pan-login/);
         });
 

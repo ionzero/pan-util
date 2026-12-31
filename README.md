@@ -89,7 +89,6 @@ These create and check the tokens described in `Handshake.md`. Actors and nodes 
 * `createHeloToken` and `verifyHeloToken`: a node proves who it is.
 * `isLinkVerified`: whether the connection really leads to that node.
 * `createLoginToken` and `verifyLoginToken`: an actor or a node logs in.
-* `nodeIdForUrn(urn)`: the ID that belongs to a node's URN.
 
 A token that is not valid gives a `HandshakeError`.
 
